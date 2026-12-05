@@ -2,7 +2,16 @@
 
 Justin Adkins's Godot 4.7 game, repo `William-Adkins/argo` (private). Box clone: `/home/box/zelda-game`.
 
-## 1. Standing rule: Claude first
+## 0. Standing rule: the full workflow, every time
+Every change Justin asks for in the game follows all three steps, with none skipped:
+1. **Implement:** Claude Code, in a fresh session on Justin's Pro login, via `/home/box/engineer-bot/lead_bot.py`.
+2. **Review:** a separate Cursor cloud agent running Composer 2.5, with no shared context.
+3. **Fix:** Claude Code fixes the review's findings in a fresh session before the work counts as done.
+
+The Cursor review is never skipped, even if Justin asks to merge quickly. Grok Bot flags that the review hasn't run yet and runs it before merging.
+Enforcement: the lead bot's prompt makes Claude implement only (it has no reviewer worker), and Grok Bot's saved rules make it launch the Cursor review and the Claude fix pass for every game change.
+
+## 1. Claude first
 Every code change to the game is implemented by Claude first, so it uses Justin's Claude Pro quota. Every change is then reviewed by a separate, independent reviewer: a Cursor cloud agent running Composer 2.5 (model id `composer-2.5`, `fast: false`).
 1. Claude Code via the lead bot (below), on Justin's Pro login (`ANTHROPIC_API_KEY` must be unset).
 2. If Claude's quota is exhausted, fall back to a Cursor cloud agent.
@@ -12,7 +21,7 @@ Overview of each task: Claude Code implements it in a fresh session, Cursor (Com
 
 ## 2. The lead bot and sessions
 - Script: `/home/box/engineer-bot/lead_bot.py`, using `claude_agent_sdk.query()` with the CLI at `/home/box/.local/bin/claude`.
-- The lead bot does implementation only. It no longer runs its own reviewer subagent; review belongs to Cursor (section 3).
+- The lead bot does implementation only. Its Claude `reviewer` worker was removed on Dec 5, 2026, and its prompt says an independent Cursor Composer 2.5 agent reviews every change. Review belongs to Cursor (section 3).
 - Per-task copies (`lead_bot_cave.py`, `lead_bot_tree.py`) also let the coder run headless Godot (`/home/box/godot-bin/`), render screenshots with `xvfb-run`, and `git add`/`git commit`. `git push` is always disallowed.
 - **Each task starts a brand-new Claude Code session.** The bot never passes `resume` or `continue_conversation`, so no earlier session is reused and Claude keeps no memory between runs. A follow-up pass only knows what the new task prompt says and what is already committed in the code.
 - Set `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` so the lead waits for its subagents. `max_turns` is set by an environment variable.
